@@ -13,7 +13,6 @@ import {
   Mail,
   RotateCcw,
   ShieldCheck,
-  UserCheck,
   ZoomIn,
 } from "lucide-react";
 import PaymentButton, { type PaidOrder } from "@/components/PaymentButton";
@@ -150,6 +149,7 @@ export default function PhotoPreview({ resultId, priceCountryName }: PhotoPrevie
   const [paid, setPaid] = useState<PaidInfo | null>(null);
   const [downloading, setDownloading] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(false);
+  const [checkoutInView, setCheckoutInView] = useState(false);
   const [email, setEmail] = useState("");
   const [emailTouched, setEmailTouched] = useState(false);
   const emailValid = EMAIL_RE.test(email.trim());
@@ -163,6 +163,15 @@ export default function PhotoPreview({ resultId, priceCountryName }: PhotoPrevie
     setResult(loadStoredResult(resultId));
     setPaid(loadPaid(resultId));
   }, [resultId]);
+
+  useEffect(() => {
+    // Hide the mobile "Download Now" bar once the real checkout is on screen
+    const el = document.getElementById("checkout");
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setCheckoutInView(e.isIntersecting), { threshold: 0.2 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [result, paid]);
 
   useEffect(() => {
     if (paid) window.scrollTo({ top: 0, behavior: "smooth" });
@@ -181,7 +190,7 @@ export default function PhotoPreview({ resultId, priceCountryName }: PhotoPrevie
   if (result === null) {
     return (
       <div className="mx-auto max-w-md py-12 text-center">
-        <AlertCircle className="mx-auto mb-3 size-8 text-amber-600" aria-hidden="true" />
+        <AlertCircle className="mx-auto mb-3 size-8 text-lime-600" aria-hidden="true" />
         <h1 className="text-2xl font-bold">We could not find this photo</h1>
         <p className="mt-2 text-sm text-gray-600">
           Previews are kept only in this browser. If you opened this link on another device or cleared your browser
@@ -189,7 +198,7 @@ export default function PhotoPreview({ resultId, priceCountryName }: PhotoPrevie
         </p>
         <Link
           href={UPLOAD_HREF}
-          className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-amber-400 px-6 py-3.5 font-semibold text-black transition-colors hover:bg-amber-500"
+          className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-lime-700 px-6 py-3.5 font-semibold text-white transition-colors hover:bg-lime-800"
         >
           <RotateCcw className="size-4" aria-hidden="true" /> Upload a photo
         </Link>
@@ -203,7 +212,8 @@ export default function PhotoPreview({ resultId, priceCountryName }: PhotoPrevie
   const previewUrl = result.preview_url || result.image_url;
   const fullImageUrl = result.image_url || result.preview_url;
   const dimensions = result.dimensions || result.target_dimensions || country?.dimensions || "";
-  const originalPreview = result.original_preview || null;
+  const dimMatch = dimensions.match(/(\d+)\s*[x×]\s*(\d+)/i);
+  const photoAspect = dimMatch ? `${dimMatch[1]} / ${dimMatch[2]}` : "7 / 9";
   const fileName = `icao-photo-${result.country_code.toLowerCase()}-${dimensions || "photo"}.jpg`;
 
   /** Records the order and emails the photo. Safe to call again: the server ignores repeats. */
@@ -289,13 +299,33 @@ export default function PhotoPreview({ resultId, priceCountryName }: PhotoPrevie
   ];
 
   const btnPrimary =
-    "inline-flex items-center justify-center gap-2 rounded-xl bg-amber-400 px-6 py-3.5 font-semibold text-black transition-colors hover:bg-amber-500 active:bg-amber-500 disabled:cursor-not-allowed disabled:opacity-60";
+    "inline-flex items-center justify-center gap-2 rounded-xl bg-lime-700 px-6 py-3.5 font-semibold text-white transition-colors hover:bg-lime-800 active:bg-lime-800 disabled:cursor-not-allowed disabled:opacity-60";
   const btnSecondary =
     "inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 font-medium text-black ring-1 ring-gray-200 transition-colors ring-inset hover:bg-gray-50";
-  const stageIdx = paid ? 3 : 2;
+
+  const plans = [
+    {
+      id: "standard" as const,
+      pricing: standard,
+      name: "Standard Pack",
+      tag: null as string | null,
+      popular: false,
+      points: ["AI Biometric Check", "Instant digital download", "Official A4 print sheet", "100% acceptance guarantee", "24/7 Email support"],
+    },
+    {
+      id: "expert_edit" as const,
+      pricing: expert_edit,
+      name: "Premium Pack",
+      tag: "EXPERT REVIEW",
+      popular: true,
+      points: ["Everything in Standard", "Human expert review in <15 min", "Extra compliance verifications", "Priority processing", "24/7 Email support", "Reduced rejection risk"],
+    },
+  ];
+  const activePlanName = plans.find((p) => p.id === plan)?.name ?? "";
+  const docLabel = documentType.charAt(0).toUpperCase() + documentType.slice(1);
 
   return (
-    <div className="rounded-3xl bg-gray-100 p-2 text-left">
+    <>
       {previewUrl && (
         <ImageDialog
           open={zoomOpen}
@@ -305,177 +335,155 @@ export default function PhotoPreview({ resultId, priceCountryName }: PhotoPrevie
           caption={`After · ${dimensions} px · ${countryName} ${documentType}`}
         />
       )}
-      <div className="rounded-2xl bg-white p-4 sm:p-6">
-        {/* Progress */}
-        <ol className="mb-5 grid grid-cols-4 gap-1.5 text-[11px] font-medium text-gray-500 sm:text-xs" aria-label="Progress">
-          {["Upload", "ICAO fix", "Preview", "Download"].map((label, i) => (
-            <li key={label} className="flex flex-col gap-1.5" aria-current={i === stageIdx ? "step" : undefined}>
-              <span className={`h-1.5 rounded-full ${i <= stageIdx ? "bg-amber-400" : "bg-gray-200"}`} />
-              <span className={i <= stageIdx ? "text-black" : ""}>{label}</span>
-            </li>
-          ))}
-        </ol>
+      {!paid ? (
+        <div className="pb-20 text-left lg:pb-0">
+          <header className="mb-5">
+            <h1 className="text-2xl font-extrabold tracking-tight text-gray-950 sm:text-3xl">
+              Your <span className="text-lime-600">ID Photo</span> Is Ready — {countryName} {docLabel}
+            </h1>
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+              <a
+                href={`mailto:${PRICING.supportEmail}`}
+                className="inline-flex items-center gap-2 rounded-full bg-lime-50 px-3.5 py-1.5 font-medium text-gray-900 ring-1 ring-lime-700/40 ring-inset"
+              >
+                <Mail className="size-4 shrink-0 text-lime-700" aria-hidden="true" />
+                <span className="min-w-0 break-all sm:break-normal">
+                  <span className="hidden sm:inline">24/7 Email Support: </span><span className="underline">{PRICING.supportEmail}</span>
+                </span>
+              </a>
+              <span className="inline-flex items-center gap-1.5 text-gray-700">
+                <ShieldCheck className="size-4 text-lime-700" aria-hidden="true" /> Free preview · Secure PayPal checkout
+              </span>
+            </div>
+          </header>
 
-        {!paid ? (
-          <div className="grid gap-6 md:grid-cols-2 lg:gap-10">
-            <div>
-              <h1 className="mb-3 text-xl font-bold sm:text-2xl">Your ICAO photo preview</h1>
-              <div className="grid grid-cols-2 gap-3">
-                {originalPreview && (
-                  <figure className="text-center">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={originalPreview}
-                      alt="Your original uploaded photo"
-                      className="aspect-[7/9] w-full rounded-xl bg-gray-100 object-cover"
-                    />
-                    <figcaption className="mt-1.5 text-xs text-gray-500">Before</figcaption>
-                  </figure>
-                )}
+          <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+              <section aria-label="Your photo" className="lg:col-start-1">
                 {previewUrl && (
-                  <figure className={`text-center ${originalPreview ? "" : "col-span-2"}`}>
-                    <button
-                      type="button"
-                      onClick={() => setZoomOpen(true)}
-                      aria-haspopup="dialog"
-                      aria-label={`Enlarge the ICAO ${countryName} ${documentType} photo preview`}
-                      className="group relative block w-full cursor-zoom-in rounded-xl"
-                    >
+                  <figure className="text-center">
+                    <div className="relative mx-auto w-full max-w-[17rem] sm:max-w-sm lg:max-w-md">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={previewUrl}
                         alt={`ICAO-compliant ${countryName} ${documentType} photo preview`}
-                        className="aspect-[7/9] w-full rounded-xl bg-gray-100 object-contain ring-2 ring-amber-400 transition-[box-shadow] select-none group-hover:ring-4"
+                        className="w-full rounded-lg bg-gray-100 object-contain select-none"
+                        style={{ aspectRatio: photoAspect }}
                         onContextMenu={(e) => e.preventDefault()}
                         draggable={false}
                       />
-                      <span className="absolute right-2 bottom-2 flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-1 text-xs font-medium text-white transition-colors group-hover:bg-black">
-                        <ZoomIn className="size-3.5" aria-hidden="true" /> Enlarge
+                      <button
+                        type="button"
+                        onClick={() => setZoomOpen(true)}
+                        aria-haspopup="dialog"
+                        aria-label={`Enlarge the ICAO ${countryName} ${documentType} photo preview`}
+                        className="absolute top-2 right-2 grid size-9 place-items-center rounded-full bg-white text-gray-900 hover:bg-gray-100"
+                      >
+                        <ZoomIn className="size-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                    <figcaption className="mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-xs text-gray-700">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-lime-100 px-3 py-1 font-semibold text-lime-900">
+                        <Check className="size-3.5" aria-hidden="true" /> ICAO checked
                       </span>
-                    </button>
-                    <figcaption className="mt-1.5 text-xs font-semibold text-amber-700">After · {dimensions} px</figcaption>
+                      <span>
+                        {dimensions} px
+                        {pct(metrics?.head_height_pct) && ` · Head ${pct(metrics?.head_height_pct)}`}
+                        {pct(metrics?.top_margin_pct) && ` · Top margin ${pct(metrics?.top_margin_pct)}`}
+                      </span>
+                    </figcaption>
                   </figure>
                 )}
-              </div>
+              </section>
 
-              <ul className="mt-4 space-y-2 text-sm" aria-label="Checks applied to your photo">
-                {checks.map((c) => (
-                  <li key={c.label} className="flex items-start gap-2">
-                    <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden="true" />
-                    <span>
-                      {c.label}
-                      {c.detail && <span className="text-gray-500"> — {c.detail}</span>}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <Link
-                href={UPLOAD_HREF}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-gray-600 hover:bg-gray-100 hover:text-black"
-              >
-                <RotateCcw className="size-4" aria-hidden="true" /> Use a different photo
-              </Link>
-            </div>
-
-            <div>
-              <h2 className="mb-1 text-lg font-bold">Choose your download</h2>
+            <aside aria-label="Order summary" className="rounded-3xl bg-white p-4 ring-1 ring-gray-200 sm:p-5 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1 lg:row-span-2">
+              <h2 className="flex items-start gap-2.5 text-xs font-bold tracking-wider text-gray-900 uppercase">
+                <ShieldCheck className="size-5 shrink-0 text-lime-700" aria-hidden="true" />
+                Order Summary – Accepted for passport &amp; visa applications
+              </h2>
               {priceCountryName && (
-                <p className="mb-3 text-xs text-gray-500">Prices shown in {currency} for {priceCountryName}</p>
+                <p className="mt-1 text-xs text-gray-700">Prices shown in {currency} for {priceCountryName}</p>
               )}
-              <fieldset className="space-y-2">
+              <fieldset className="mt-5 space-y-5">
                 <legend className="sr-only">Plan</legend>
-                {(
-                  [
-                    {
-                      id: "standard" as const,
-                      pricing: standard,
-                      icon: ShieldCheck,
-                      name: "ICAO digital photo",
-                      points: ["Watermark-free JPEG for online upload", "Printable 6×4″ photo sheet", "Instant download, PayPal receipt"],
-                    },
-                    {
-                      id: "expert_edit" as const,
-                      pricing: expert_edit,
-                      icon: UserCheck,
-                      name: "Expert-checked photo",
-                      points: ["Everything in the digital photo", "A person reviews and retouches it", "Free remake if it is rejected"],
-                    },
-                  ]
-                ).map((p) => (
+                {plans.map((p) => (
                   <label
                     key={p.id}
-                    className={`flex cursor-pointer gap-3 rounded-2xl p-4 ring-inset transition-colors ${
-                      plan === p.id ? "bg-amber-50 ring-2 ring-amber-400" : "bg-gray-50 ring-1 ring-gray-200 hover:ring-amber-300"
+                    className={`relative block cursor-pointer rounded-xl p-3.5 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-lime-700 ${
+                      plan === p.id ? "bg-lime-50 ring-2 ring-lime-700" : "bg-white ring-1 ring-gray-300 hover:ring-lime-700"
                     }`}
                   >
                     <input
                       type="radio"
                       name="icao-plan"
-                      className="mt-1 size-4 accent-amber-500"
+                      className="sr-only"
                       checked={plan === p.id}
                       onChange={() => setPlan(p.id)}
                     />
-                    <span className="flex-1">
-                      <span className="flex items-center justify-between gap-2">
-                        <span className="flex items-center gap-1.5 font-bold">
-                          <p.icon className="size-4 text-amber-600" aria-hidden="true" />
-                          {p.name}
+                    {p.popular && (
+                      <span className="absolute -top-3 right-4 rounded-full bg-lime-800 px-2.5 py-1 text-[10px] font-bold tracking-wider text-white">
+                        MOST POPULAR
+                      </span>
+                    )}
+                    <span className="flex items-center justify-between gap-3">
+                      <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                        <span
+                          aria-hidden="true"
+                          className={`grid size-4 shrink-0 place-items-center rounded-full ring-2 ring-inset ${plan === p.id ? "bg-lime-700 ring-lime-700" : "bg-white ring-gray-400"}`}
+                        >
+                          {plan === p.id && <Check className="size-3 text-white" />}
                         </span>
-                        <span className="text-lg font-extrabold tabular-nums">{p.pricing.amountFormatted}</span>
-                      </span>
-                      <span className="mt-1.5 block space-y-1">
-                        {p.points.map((pt) => (
-                          <span key={pt} className="flex items-center gap-1.5 text-sm text-gray-600">
-                            <Check className="size-3.5 shrink-0 text-amber-600" aria-hidden="true" />
-                            {pt}
+                        <span className="text-base font-bold text-gray-950">{p.name}</span>
+                        {p.tag && (
+                          <span className="rounded bg-lime-200 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-lime-900">
+                            {p.tag}
                           </span>
-                        ))}
+                        )}
                       </span>
+                      <span className="text-xl font-extrabold text-gray-950 tabular-nums">{p.pricing.amountFormatted}</span>
+                    </span>
+                    <span className="mt-3 grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
+                      {p.points.map((pt) => (
+                        <span key={pt} className="flex items-start gap-1.5 text-[13px] leading-snug text-gray-800">
+                          <Check className="mt-px size-4 shrink-0 text-lime-700" aria-hidden="true" />
+                          {pt}
+                        </span>
+                      ))}
                     </span>
                   </label>
                 ))}
               </fieldset>
 
-              <div className="mt-4 space-y-3">
-                <p className="flex items-center justify-between text-sm">
-                  <span className="font-semibold">Total</span>
-                  <span className="text-lg font-extrabold tabular-nums">
-                    {activePricing.amountFormatted} <span className="text-xs font-medium text-gray-500">{currency}</span>
-                  </span>
-                </p>
+              <div id="checkout" className="mt-4 scroll-mt-28 space-y-2.5">
                 <div>
-                  <label htmlFor="icao-email" className="mb-1.5 block text-sm font-semibold">
-                    Email to receive your photo
+                  <label htmlFor="icao-email" className="mb-1 block text-sm font-semibold text-gray-950">
+                    Email to receive your photo <span className="font-normal text-gray-700">(we send your photo here)</span>
                   </label>
                   <div
-                    className={`flex items-center gap-2 rounded-xl bg-gray-100 px-4 ring-inset focus-within:ring-2 focus-within:ring-amber-400 ${
-                      emailTouched && !emailValid ? "ring-2 ring-red-400" : "ring-1 ring-gray-200"
+                    className={`flex items-center gap-2 rounded-xl bg-white px-4 ring-inset focus-within:ring-2 focus-within:ring-lime-700 ${
+                      emailTouched && !emailValid ? "ring-2 ring-red-400" : "ring-1 ring-gray-400"
                     }`}
                   >
-                    <Mail className="size-4 shrink-0 text-gray-400" aria-hidden="true" />
+                    <Mail className="size-4 shrink-0 text-gray-600" aria-hidden="true" />
                     <input
                       id="icao-email"
                       type="email"
                       inputMode="email"
                       autoComplete="email"
                       placeholder="you@example.com"
-                      className="no-focus-outline w-full bg-transparent py-3 text-base outline-none sm:text-sm"
+                      className="no-focus-outline w-full bg-transparent py-2.5 text-base outline-none sm:text-sm"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       onBlur={() => setEmailTouched(true)}
                       aria-invalid={emailTouched && !emailValid}
-                      aria-describedby="icao-email-help"
+                      aria-describedby={emailTouched && !emailValid ? "icao-email-help" : undefined}
                       required
                     />
                   </div>
-                  <p
-                    id="icao-email-help"
-                    className={`mt-1.5 text-xs ${emailTouched && !emailValid ? "text-red-700" : "text-gray-500"}`}
-                  >
-                    {emailTouched && !emailValid
-                      ? "Enter a valid email to continue to payment."
-                      : "We email your photo and order details here."}
-                  </p>
+                  {emailTouched && !emailValid && (
+                    <p id="icao-email-help" className="mt-1 text-xs text-red-700">
+                      Enter a valid email to continue to payment.
+                    </p>
+                  )}
                 </div>
                 {fullImageUrl ? (
                   <div
@@ -498,18 +506,58 @@ export default function PhotoPreview({ resultId, priceCountryName }: PhotoPrevie
                     Your photo session expired. Please upload your photo again.
                   </p>
                 )}
-                <p className="flex items-center justify-center gap-1.5 text-center text-xs text-gray-500">
+                <p className="flex items-center justify-center gap-1.5 text-center text-xs text-gray-700">
                   <Lock className="size-3.5 shrink-0" aria-hidden="true" />
                   Secure checkout by PayPal · pay with PayPal or card · one-time, no subscription
                 </p>
               </div>
-            </div>
+            </aside>
+
+              <section aria-label="Checks applied to your photo" className="lg:col-start-1">
+                <h2 className="text-base font-bold text-gray-950 sm:text-lg">
+                  Checks applied to your photo
+                </h2>
+                <ul className="mt-2 text-sm text-gray-900">
+                  {checks.map((c) => (
+                    <li key={c.label} className="flex items-center gap-3 py-1.5">
+                      <span className="grid size-5 shrink-0 place-items-center rounded-full bg-lime-700">
+                        <Check className="size-3 text-white" aria-hidden="true" />
+                      </span>
+                      <span>
+                        {c.label}
+                        {c.detail && <span className="text-gray-700"> — {c.detail}</span>}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  href={UPLOAD_HREF}
+                  className="mt-1 inline-flex items-center gap-1.5 rounded-lg py-1.5 text-sm font-medium text-gray-700 underline-offset-2 hover:text-black hover:underline"
+                >
+                  <RotateCcw className="size-4" aria-hidden="true" /> Use a different photo
+                </Link>
+              </section>
           </div>
-        ) : (
+
+          {/* Mobile bar: the PayPal buttons sit in the order summary, so this scrolls to them */}
+          <div className={`fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-3 rounded-2xl bg-white p-3 shadow-xl ring-1 ring-gray-300 transition-all lg:hidden ${checkoutInView ? "pointer-events-none translate-y-4 opacity-0" : ""}`}
+            aria-hidden={checkoutInView}>
+            <div>
+              <p className="text-xs text-gray-700">{activePlanName}</p>
+              <p className="text-xl font-extrabold tabular-nums">{activePricing.amountFormatted}</p>
+            </div>
+            <a href="#checkout" className="inline-flex items-center gap-2 rounded-xl bg-lime-700 px-5 py-3 font-semibold text-white hover:bg-lime-800">
+              <Lock className="size-4" aria-hidden="true" /> Download Now
+            </a>
+          </div>
+        </div>
+      ) : (
+        <div className="rounded-3xl bg-gray-100 p-2 text-left">
+          <div className="rounded-2xl bg-white p-4 sm:p-6">
           <div className="space-y-5">
             <h1 className="text-xl font-bold sm:text-2xl">Your ICAO photo is ready</h1>
-            <div role="status" className="flex items-start gap-2.5 rounded-xl bg-amber-50 p-4 text-sm ring-1 ring-amber-200 ring-inset">
-              <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-amber-600" aria-hidden="true" />
+            <div role="status" className="flex items-start gap-2.5 rounded-xl bg-lime-50 p-4 text-sm ring-1 ring-lime-200 ring-inset">
+              <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-lime-600" aria-hidden="true" />
               <span>
                 Payment complete. PayPal order reference: <span className="font-mono">{paid.orderID}</span>.{" "}
                 {paid.mailStatus === "sent" && (
@@ -588,8 +636,9 @@ export default function PhotoPreview({ resultId, priceCountryName }: PhotoPrevie
               </div>
             )}
           </div>
-        )}
-      </div>
-    </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

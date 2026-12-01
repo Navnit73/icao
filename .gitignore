@@ -1,6 +1,4 @@
-# ------------------------------------------------------------------
 # Dependencies
-# ------------------------------------------------------------------
 node_modules/
 .pnp
 .pnp.*
@@ -10,9 +8,7 @@ node_modules/
 !.yarn/releases
 !.yarn/versions
 
-# ------------------------------------------------------------------
 # Next.js / build output
-# ------------------------------------------------------------------
 .next/
 out/
 build/
@@ -20,9 +16,7 @@ dist/
 next-env.d.ts
 *.tsbuildinfo
 
-# ------------------------------------------------------------------
-# Environment variables & secrets (keep .env.example committed)
-# ------------------------------------------------------------------
+# Environment variables and secrets (.env.example stays committed)
 .env
 .env.*
 !.env.example
@@ -31,51 +25,40 @@ next-env.d.ts
 *.p12
 secrets/
 
-# ------------------------------------------------------------------
 # Deployment / hosting
-# ------------------------------------------------------------------
 .vercel/
 .netlify/
 .turbo/
-# PM2 runtime files (ecosystem.config.cjs itself is committed)
 .pm2/
 pids/
 *.pid
 *.pid.lock
 
-# ------------------------------------------------------------------
 # Logs
-# ------------------------------------------------------------------
 logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-.pnpm-debug.log*
 
-# ------------------------------------------------------------------
-# Testing & coverage
-# ------------------------------------------------------------------
+# Tests, coverage and browser automation output
 coverage/
 .nyc_output/
 playwright-report/
 test-results/
 blob-report/
 playwright/.cache/
+.playwright-mcp/
 
-# ------------------------------------------------------------------
-# Caches
-# ------------------------------------------------------------------
+# Caches and temp files
 .eslintcache
 .stylelintcache
 .cache/
 *.tmp
 *.temp
 
-# ------------------------------------------------------------------
-# OS & editor files
-# ------------------------------------------------------------------
+# OS and editor files
 .DS_Store
 .AppleDouble
 .LSOverride
@@ -91,7 +74,6 @@ Desktop.ini
 !.vscode/extensions.json
 !.vscode/settings.json
 
-# ------------------------------------------------------------------
 # Claude Code local settings (shared .claude/settings.json is committed)
-# ------------------------------------------------------------------
 .claude/settings.local.json
+.claude/scheduled_tasks.lock

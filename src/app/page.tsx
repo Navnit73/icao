@@ -850,6 +850,21 @@ export default function Home() {
                 desc: "Check 600×750 px and 35×45 mm HMPO requirements.",
               },
               {
+                href: "/uk/digital-passport-photo",
+                title: "UK Digital Passport Photo",
+                desc: "Make a 600×750 px digital UK passport photo online.",
+              },
+              {
+                href: "/uk/driving-licence-photo",
+                title: "UK Driving Licence Photo",
+                desc: "Format 35×45 mm DVLA photocard & D1 print sheets.",
+              },
+              {
+                href: "/uk/hijab-passport-photo",
+                title: "Hijab Passport Photo UK",
+                desc: "Check UK HMPO religious headwear rules privately.",
+              },
+              {
                 href: "/us/passport-photo-checker",
                 title: "US Passport Photo Checker",
                 desc: "Validate 2×2 inch (600×600 px) U.S. passport photos.",

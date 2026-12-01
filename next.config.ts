@@ -31,13 +31,8 @@ const nextConfig: NextConfig = {
       "/terms-of-service",
       "/refund-policy",
       "/data-security-privacy-safeguards",
-      "/uk-passport-photo",
-      "/passport-renewal-photo-online",
       "/uk-baby-passport-photo",
-      "/uk-driving-licence-photo",
-      "/driving-licence-photo",
       "/photo-railcard",
-      "/schengen-visa-photo",
       "/passport-photo-at-home",
       "/order-passport-photos-online",
     ];
@@ -54,6 +49,11 @@ const nextConfig: NextConfig = {
       { source: "/passport-photo-tool", destination: "/passport-size-photo-maker", permanent: true },
       { source: "/online-id-photo-maker", destination: "/passport-size-photo-maker", permanent: true },
       { source: "/image-to-passport-size-converter", destination: "/passport-size-photo-maker", permanent: true },
+      { source: "/uk-passport-photo", destination: "/uk/digital-passport-photo", permanent: true },
+      { source: "/passport-renewal-photo-online", destination: "/uk/digital-passport-photo", permanent: true },
+      { source: "/uk-driving-licence-photo", destination: "/uk/driving-licence-photo", permanent: true },
+      { source: "/driving-licence-photo", destination: "/uk/driving-licence-photo", permanent: true },
+      { source: "/schengen-visa-photo", destination: "/35x45-photo-maker", permanent: true },
     ];
   },
   async headers() {

@@ -105,6 +105,13 @@ Country specs (physical size, pixels, head ratio, file limits) live in `src/conf
 | `/india/passport-photo-maker`      | Indian passport photo maker           |
 | `/passport-photo-template-4x6`     | passport photo 4x6 template           |
 | `/print-passport-photo-a4`         | print passport photo on A4            |
+| `/uk/digital-passport-photo`       | UK passport photo online              |
+| `/uk/driving-licence-photo`        | driving licence photo UK              |
+| `/uk/hijab-passport-photo`         | hijab passport photo UK               |
+| `/china/visa-photo-maker`          | China visa photo maker                |
+| `/france/visa-photo-maker`         | France visa photo maker               |
+| `/finland/visa-photo-maker`        | Finland visa photo maker              |
+| `/new-zealand/visa-photo-maker`    | New Zealand visa photo maker          |
 
 Landing page copy lives in `src/lib/seo/batch*-pages.ts` and renders through `CompactLandingPage.tsx`.
 
@@ -133,7 +140,7 @@ id-photo-maker.com/
 │   │   │   ├── geo/route.ts           # Visitor country for client-side preselection
 │   │   │   ├── passport-photo/route.ts # Server-side proxy to the photo API
 │   │   │   ├── orders/, payments/, webhooks/, invoices/, download/, indexnow/
-│   │   ├── <landing-page>/            # 13 keyword landing pages (see section 6)
+│   │   ├── <landing-page>/            # 21 keyword landing pages (see section 6)
 │   │   │   ├── page.tsx               # Static; renders CompactLandingPage
 │   │   │   └── opengraph-image.tsx    # Per-page social preview image
 │   │   ├── preview/[id]/page.tsx      # Paid-download preview (noindex)

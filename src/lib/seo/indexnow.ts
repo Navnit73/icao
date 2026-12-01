@@ -56,6 +56,9 @@ export function getAllSiteUrls(): string[] {
     "/passport-size-photo-maker",
     "/us/passport-photo-checker",
     "/us/passport-photo-size",
+    "/uk/digital-passport-photo",
+    "/uk/driving-licence-photo",
+    "/uk/hijab-passport-photo",
   ];
   return paths.map((p) => `https://${INDEXNOW_HOST}${p}`);
 }
